@@ -7,9 +7,8 @@ __pycache__/
 # Notebook checkpoints
 .ipynb_checkpoints
 
-# Raw data (download separately, see README)
-data/data-tora/
-data/processed_data/
+# Data
+.data/
 
 # OS / editor
 .DS_Store
