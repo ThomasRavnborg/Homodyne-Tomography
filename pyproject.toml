@@ -1,24 +1,37 @@
 [project]
-name = "sciqis"
-version = "0.1.0"
-description = "Base environment for SCIQIS tutorials"
+name = "homodyne"
+version = "0.2.0"
+description = "Homodyne tomography: from raw homodyne data to density matrices and Wigner functions"
 readme = "README.md"
+authors = [
+    { name = "Thomas Borup Ravnborg" },
+    { name = "Jan Scarabelli Calopa" },
+]
 requires-python = ">=3.13"
 dependencies = [
-    "ipykernel>=6.30.0",
-    "ipywidgets>=8.1.7",
-    "ipython>=9.4.0",
-    "jupyterlab>=4.4.5",
-    "jupyterlab-widgets>=3.0.15",
-    "widgetsnbextension>=4.0.14",
-    "jupyterlab-git>=0.51.2",
-    "line-profiler>=5.0.0",
     "matplotlib>=3.10.5",
+    "natsort>=8.4.0",
     "numpy>=2.3.2",
     "pandas>=2.3.1",
-    "qutip>=5.2.0",
-    "qutip-qip>=0.4.1",
     "scipy>=1.16.1",
     "tqdm>=4.67.1",
-    "natsort>=8.4.0",
 ]
+
+[dependency-groups]
+dev = [
+    "ipykernel>=6.30.0",
+    "ipywidgets>=8.1.7",
+    "jupyterlab>=4.4.5",
+    "pytest>=8.0",
+    "qutip>=5.2.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["homodyne"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

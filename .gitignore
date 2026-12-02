@@ -1,12 +1,16 @@
-# Notebook checkpoints 
-.ipynb_checkpoints
-# Pycashe
+# Python
 __pycache__/
-#Data files
+*.egg-info/
+.venv/
+.pytest_cache/
+
+# Notebook checkpoints
+.ipynb_checkpoints
+
+# Raw data (download separately, see README)
 data/data-tora/
-#data/dataframes/
 data/processed_data/
-#.DS_Store
+
+# OS / editor
 .DS_Store
-# Visual Studio Code settings
 .vscode/

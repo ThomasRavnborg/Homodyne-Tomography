@@ -1,11 +1,13 @@
-# -*- coding: utf-8 -*-
-"""
-Created on Tue Dec 14 15:27:36 2010
+"""Reader for LeCroy oscilloscope binary waveform files (.trc).
 
-@author: Jonas
-"""
+Original author: Jonas (2010). Lightly cleaned up for this package.
 
-from __future__ import print_function
+Usage
+-----
+>>> metadata, trigger_times, data = read("path/to/file.trc", scale=False)
+
+``data`` has shape (n_segments, n_points): one row per recorded trace.
+"""
 import numpy as np
 import struct
 
@@ -64,39 +66,45 @@ lecroy_format = { 'descriptor_name':   [0, '16s'],  # 16-character string
                   'bandwidth_limit':   [334, 'h'],
                   'vertical_vernier':  [336, 'f'],
                   'acq_vert_offset':   [340, 'f'],
-                  'wave_source':       [344, 'h']                  
+                  'wave_source':       [344, 'h']
                 }
-                
-    
-def read(fn, readdata=True, scale=True, fn_is_raw_string=False):    
+
+
+def read(fn, readdata=True, scale=True, fn_is_raw_string=False):
+    """Read a LeCroy .trc file.
+
+    Returns ``(metadata, trigger_times, data)`` if ``readdata`` else ``metadata``.
+    With ``scale=True`` the raw ADC integers are converted to volts.
+    """
     if fn_is_raw_string:
         raw = fn
     else:
-        raw = open(fn, 'rb').read()
-    
+        with open(fn, 'rb') as fh:
+            raw = fh.read()
+
     startpos = raw.find(b'WAVEDESC')
-    
+
     # read raw binary strings into metadata dictionary
     metadata = {}
     for field, val in lecroy_format.items():
         fieldlen = struct.Struct(val[1]).size
-        metadata[field] = raw[startpos + val[0] : startpos + val[0] + fieldlen] 
-            
+        metadata[field] = raw[startpos + val[0] : startpos + val[0] + fieldlen]
+
     # byte order character, read from COMM_ORDER
-    if struct.unpack('h', metadata['comm_order']) == 0:
+    if struct.unpack('h', metadata['comm_order'])[0] == 0:
         boc = '>'
     else:
         boc = '<'
-    
+
     # unpack the binary values according to data types in lecroy_format
     for field, rawval in metadata.items():
         val = struct.unpack(boc + lecroy_format[field][1], rawval)
         if field != 'trigger_time':
             val = val[0]
         if lecroy_format[field][1][-1] == 's':
-            val = val.strip(b'\x00')        
+            val = val.strip(b'\x00')
         metadata[field] = val
-    
+
     # pretty format various metadata
     metadata['trigger_time'] = list(metadata['trigger_time'])[:-1]
     metadata['trigger_time'].reverse()
@@ -135,16 +143,16 @@ def read(fn, readdata=True, scale=True, fn_is_raw_string=False):
     fvt = metadata['fixed_vert_gain']
     metadata['fixed_vert_gain'] = (str([1,2,5,10,20,50,100,200,500][fvt%9]) + ' '
                                    + ['u','m','','k'][fvt//9] + 'V/div')
-    
-    
+
+
     if readdata:
         # read the trigger times into a NumPy array
         trigtimes_startpos = (startpos + metadata['wave_descriptor'] +
             metadata['user_text'])
-        trigtimes = np.frombuffer(raw[trigtimes_startpos:], dtype=np.float64, 
+        trigtimes = np.frombuffer(raw[trigtimes_startpos:], dtype=np.float64,
                                   count=int(metadata['trig_time_array']/8))
         trigtimes = trigtimes.reshape(2, -1, order='F')
-        
+
         # number format for data. COMM_TYPE: 0 -> byte, 1 -> short
         number_type = np.int16 if metadata['comm_type'] else np.int8
 
@@ -153,18 +161,18 @@ def read(fn, readdata=True, scale=True, fn_is_raw_string=False):
         data = np.frombuffer(raw[data_startpos:],
                              dtype=number_type,
                              count=metadata['wave_array_count'])
-        
+
         # scale, offset and reshaping into segments
         if scale:
             data = data * metadata['vertical_gain'] + metadata['vertical_offset']
-        
+
         data = data.reshape(metadata['subarray_count'], -1)
-        
+
         return metadata, trigtimes, data
     else:
         return metadata
-        
-        
+
+
 def pretty_metadata(metadata, filter=[]):
     """
     pretty_metadata(metadata, filter=[])
@@ -182,8 +190,6 @@ def pretty_metadata(metadata, filter=[]):
                 'wave_array1', 'subarray_count']
     else:
         keys = filter
-    
+
     for key in keys:
         print(key, (20-len(key))*' ', metadata[key])
-    
-    
